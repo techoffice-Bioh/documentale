@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win portable",
-    "dist:mac": "electron-builder --mac zip --universal"
+    "dist:mac": "electron-builder --mac zip --x64 -c.electronVersion=32.3.3"
   },
   "devDependencies": {
     "electron": "44.7.2",

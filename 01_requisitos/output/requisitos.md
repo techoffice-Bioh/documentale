@@ -15,6 +15,7 @@ Un lector de PDF común abre, muestra, imprime y sigue links. Pero para pasar a 
 - La app es portable: vive dentro de la carpeta de PDFs y no se instala ni se registra en el sistema.
 - Debe funcionar en Windows y macOS.
 - No hay Mac disponible: la versión macOS se genera pero no se verifica en una Mac. Solo la versión Windows pasa por la verificación completa.
+- La Mac conocida tiene macOS 10.15.7 (Catalina, Intel). La versión macOS debe abrir en Catalina, aunque eso implique usar software que ya no recibe parches de seguridad.
 - Idioma de la interfaz: italiano, único.
 
 ## Requisitos

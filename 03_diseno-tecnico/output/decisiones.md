@@ -90,7 +90,7 @@ Clave de pestaña = ruta real en minúsculas (Windows y macOS no distinguen may�
 
 | | Windows | macOS |
 |---|---|---|
-| Formato | Un `.exe` portable de archivo único | `PortablePDF.app` (universal: Intel + Apple Silicon) |
+| Formato | Un `.exe` portable de archivo único | `PortablePDF.app` Intel (x64), ver D-11 |
 | Dónde se construye | En esta PC | En un servidor de compilación macOS en la nube (ej. GitHub Actions). No hay Mac disponible y construir desde Windows no es fiable |
 | Firma | Sin firma: Windows muestra un aviso de seguridad la primera vez si el archivo llegó por descarga o correo | Ver D-09 |
 | Verificación | Completa en 05 | **Ninguna**: se entrega sin haber corrido en una Mac |
@@ -111,6 +111,20 @@ Decisión: **sin firmar**. Se entrega con instrucciones para abrir la app la pri
 
 Electron guarda su caché interna en la carpeta de usuario del SO (`%APPDATA%` / `~/Library/Application Support`), nunca en la raíz: E-44 se cumple. Se reduce a lo mínimo (sin historial, sin preferencias de pdf.js).
 
+## D-11 macOS 10.15 Catalina
+
+Electron 44 exige macOS 12+. La última versión de Electron que funciona en Catalina es la **32.3.3** (Chromium 128, sin parches de seguridad desde 2025).
+
+| Tema | Decisión |
+|---|---|
+| Electron | Windows sigue con 44.7.2. El build de mac empaqueta 32.3.3 (`electronVersion` en el script `dist:mac`). Un único `package.json` |
+| pdf.js | Se reemplaza el visor por la variante **legacy** de la misma versión (6.4.299), hecha para navegadores más viejos. Se usa en los dos SO: una sola copia del visor |
+| Arquitectura mac | Solo Intel (x64). Corre también en Mac con chip Apple vía Rosetta, sin necesitar firma |
+| Peso mac | Se espera ~200–250 MB (solo x64, antes ~450–500 universal). Se mide en el build |
+| Código propio | Sin cambios esperados: todo lo que usa existe en Electron 32 |
+
+Riesgo aceptado: Chromium 128 sin parches. Mitigado porque la app no accede a la red (D-05) y solo abre PDFs de la carpeta raíz.
+
 ## Riesgos a verificar en 05
 
 | Riesgo | Cómo se verifica |
@@ -121,6 +135,7 @@ Electron guarda su caché interna en la carpeta de usuario del SO (`%APPDATA%` /
 | Arranque lento del `.exe` de archivo único | Medir tiempo desde doble clic hasta barra con foco |
 | Translocación en mac (D-09) | No verificable sin Mac: queda como riesgo aceptado |
 | Versión mac en general | No verificable sin Mac: errores solo aparecerán cuando un usuario de mac la use |
+| pdf.js legacy en Windows (D-11) | Repetir en Windows las pruebas automáticas de 04 con el visor legacy |
 
 ## Abiertos
 
