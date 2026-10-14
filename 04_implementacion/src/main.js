@@ -1,0 +1,71 @@
+const { app, BrowserWindow, Menu, ipcMain, net, protocol, session } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+// D-04: carpeta raíz = donde está el .exe (Windows portable) o el .app (macOS).
+function rootDir() {
+  if (!app.isPackaged) return process.cwd();
+  if (process.env.PORTABLE_EXECUTABLE_DIR) return process.env.PORTABLE_EXECUTABLE_DIR;
+  if (process.platform === 'darwin') return path.resolve(app.getPath('exe'), '../../../..');
+  return path.dirname(app.getPath('exe'));
+}
+const ROOT = rootDir();
+
+const isHidden = (rel) => rel.split(/[\\/]/).some((s) => s.startsWith('.') || s.endsWith('.app'));
+
+// E-02..E-06
+function listPdfs(includeSub) {
+  return fs.readdirSync(ROOT, { recursive: includeSub, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.pdf'))
+    .map((e) => {
+      const dir = path.relative(ROOT, e.parentPath);
+      return { name: e.name, dir: dir.split(path.sep).join('/'), path: path.join(e.parentPath, e.name) };
+    })
+    .filter((f) => !isHidden(path.join(f.dir, f.name)))
+    .sort((a, b) => (a.dir === '') !== (b.dir === '') ? (a.dir === '' ? -1 : 1)
+      : a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.dir.localeCompare(b.dir));
+}
+
+// E-31..E-34: solo por nombre, solo en la raíz, sin distinguir mayúsculas.
+function resolveLink(name) {
+  const lower = name.toLowerCase();
+  const hit = fs.readdirSync(ROOT, { withFileTypes: true }).find((e) => e.isFile() && e.name.toLowerCase() === lower);
+  return hit ? path.join(ROOT, hit.name) : null;
+}
+
+// E-14: misma clave = mismo archivo (Windows y macOS no distinguen mayúsculas por defecto).
+function readPdf(file) {
+  if (!fs.existsSync(file)) return null;
+  return { key: fs.realpathSync(file).toLowerCase(), data: fs.readFileSync(file) };
+}
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+app.whenReady().then(() => {
+  protocol.handle('app', (req) => net.fetch(pathToFileURL(path.join(__dirname, new URL(req.url).pathname)).href));
+
+  // D-05 defensa extra: nada sale a la red, nada se descarga.
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_, cb) => cb({ cancel: true }));
+  session.defaultSession.on('will-download', (e) => e.preventDefault());
+
+  ipcMain.handle('info', () => ({ root: ROOT, translocated: ROOT.includes('/AppTranslocation/') }));
+  ipcMain.handle('list', (_, includeSub) => listPdfs(includeSub));
+  ipcMain.handle('read', (_, file) => readPdf(file));
+  ipcMain.handle('resolveLink', (_, name) => resolveLink(name));
+
+  // Sin menú en Windows (Ctrl+W, F5, Ctrl+R son de la app); en mac hace falta para copiar.
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
+
+  const win = new BrowserWindow({
+    width: 1400, height: 900, title: 'PortablePDF',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+  });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-frame-navigate', (e) => { if (!e.url.startsWith('app://')) e.preventDefault(); });
+  win.loadURL('app://app/shell/index.html');
+});
+
+app.on('window-all-closed', () => app.quit());

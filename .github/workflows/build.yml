@@ -1,0 +1,34 @@
+name: build
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+            artifact: 04_implementacion/src/dist/PortablePDF.exe
+          - os: macos-latest
+            script: dist:mac
+            artifact: 04_implementacion/src/dist/PortablePDF-mac.zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: 04_implementacion/src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: ${{ matrix.artifact }}

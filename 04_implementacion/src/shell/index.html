@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>PortablePDF</title>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <aside id="files">
+    <input id="search" type="search" placeholder="Cerca file…" autocomplete="off" spellcheck="false">
+    <div id="filesBar">
+      <label><input id="includeSub" type="checkbox"> Includi sottocartelle</label>
+      <button id="refresh" title="Aggiorna (F5)">⟳</button>
+    </div>
+    <ul id="list"></ul>
+  </aside>
+  <main>
+    <nav id="tabs"></nav>
+    <div id="viewers"></div>
+  </main>
+  <div id="toasts"></div>
+  <script src="shell.js"></script>
+</body>
+</html>
