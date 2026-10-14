@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const search = $('search'), includeSub = $('includeSub'), list = $('list'), tabsBar = $('tabs'), viewers = $('viewers');
 
-let files = [], shown = [], sel = 0;
+let files = [], shown = [], sel = 0, root = null;
 const tabs = new Map(); // clave (ruta real en minúsculas) -> pestaña
 let active = null;
 
@@ -10,6 +10,7 @@ const VIEWER_OPTIONS = {
   defaultUrl: '', disablePreferences: true, disableHistory: true, localeProperties: { lang: 'it' },
   annotationEditorMode: -1, annotationMode: 1, enableScripting: false, enablePermissions: true,
   enableAutoLinking: false, printResolution: 300, defaultZoomValue: 'page-width', sidebarViewOnLoad: 0,
+  viewOnLoad: 1, // INITIAL: no restaurar página/zoom/rotación de sesiones anteriores (R-10)
 };
 const MAX_SCALE = 8, LINK = 2;
 
@@ -53,7 +54,7 @@ function render() {
     li.onclick = () => openFile(f.path, f.name);
     return li;
   }));
-  if (!shown.length) list.innerHTML = '<li class="empty">Nessun file trovato</li>';
+  if (!shown.length) list.innerHTML = `<li class="empty">${root ? 'Nessun file trovato' : 'Nessuna cartella selezionata'}</li>`;
 }
 
 function moveSel(d) {
@@ -215,9 +216,29 @@ function onShortcut(e) {
 document.addEventListener('keydown', (e) => { if (onShortcut(e)) e.preventDefault(); });
 for (const type of ['dragover', 'drop']) document.addEventListener(type, (e) => e.preventDefault());
 
-// ---------- Arranque (E-01, D-09) ----------
-disk.info().then(({ translocated }) => {
-  if (translocated) toast("macOS esegue l'app da una posizione temporanea e non vede la cartella. Spostare la cartella o eseguire: xattr -dr com.apple.quarantine PortablePDF.app", 0);
+// ---------- Carpeta raíz en macOS (E-46..E-51) ----------
+function showRoot(r) {
+  root = r;
+  $('rootName').textContent = r ? r.split(/[\\/]/).pop() : '';
+  $('rootName').title = r ?? '';
+}
+
+$('changeRoot').addEventListener('click', async () => {
+  const r = await disk.chooseRoot();
+  if (!r) return;
+  for (const t of [...tabs.values()]) closeTab(t);
+  showRoot(r);
+  refresh();
 });
-refresh();
-search.focus();
+
+// ---------- Arranque (E-01, E-46, E-49) ----------
+disk.info().then(async (info) => {
+  showRoot(info.root);
+  if (info.pickRoot) {
+    $('rootName').hidden = $('changeRoot').hidden = false;
+    if (info.missing) toast(`Cartella non disponibile: «${info.missing}»`);
+    if (!root) showRoot(await disk.chooseRoot());
+  }
+  refresh();
+  search.focus();
+});

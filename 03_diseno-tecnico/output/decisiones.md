@@ -64,8 +64,8 @@ El visor nunca recibe la ruta del archivo, solo sus bytes: así no puede abrir n
 ## D-04 Carpeta raíz
 
 - Windows: el ejecutable es un archivo único `.exe`. Raíz = carpeta donde está ese `.exe` (no la carpeta temporal donde se descomprime).
-- macOS: la app es un `PortablePDF.app`. Raíz = carpeta que contiene el `.app`.
-- Al listar con subcarpetas se excluye el propio `.app` en mac.
+- macOS: la app es un `PortablePDF.app` instalado en el disco local; la raíz la elige el usuario (D-12). Ejecutarla desde el servidor falla (verificado: crash al arrancar; el servidor no conserva los enlaces simbólicos internos del `.app`).
+- Al listar con subcarpetas se excluye cualquier `.app`.
 
 ## D-05 Links
 
@@ -124,6 +124,17 @@ Electron 44 exige macOS 12+. La última versión de Electron que funciona en Cat
 | Código propio | Sin cambios esperados: todo lo que usa existe en Electron 32 |
 
 Riesgo aceptado: Chromium 128 sin parches. Mitigado porque la app no accede a la red (D-05) y solo abre PDFs de la carpeta raíz.
+
+## D-12 Selección de carpeta raíz en macOS
+
+| Tema | Decisión |
+|---|---|
+| Selector | Diálogo nativo de carpetas de Electron (`dialog.showOpenDialog`, solo carpetas) |
+| Memoria | Un `config.json` con la ruta, en la carpeta de datos de la app (`~/Library/Application Support/PortablePDF`) |
+| Proceso principal | En mac la raíz deja de ser fija: se lee de `config.json` al arrancar y cambia con "Cambia cartella". Listar, leer y resolver links usan siempre la raíz actual |
+| Shell | Botón "Cambia cartella" y nombre de la carpeta actual, visibles solo en mac |
+| Windows | Sin cambios |
+| D-09 | La detección de translocación deja de aplicar: la raíz ya no depende de dónde está el `.app` |
 
 ## Riesgos a verificar en 05
 

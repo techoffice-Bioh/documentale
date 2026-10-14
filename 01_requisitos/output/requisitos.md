@@ -16,6 +16,7 @@ Un lector de PDF común abre, muestra, imprime y sigue links. Pero para pasar a 
 - Debe funcionar en Windows y macOS.
 - No hay Mac disponible: la versión macOS se genera pero no se verifica en una Mac. Solo la versión Windows pasa por la verificación completa.
 - La Mac conocida tiene macOS 10.15.7 (Catalina, Intel). La versión macOS debe abrir en Catalina, aunque eso implique usar software que ya no recibe parches de seguridad.
+- En macOS la app no puede ejecutarse desde la carpeta del servidor (se cierra al arrancar): se instala en el disco local de la Mac y la carpeta de PDFs se elige (R-26…R-29).
 - Idioma de la interfaz: italiano, único.
 
 ## Requisitos
@@ -69,12 +70,19 @@ Un lector de PDF común abre, muestra, imprime y sigue links. Pero para pasar a 
 - R-24 La app no modifica ningún PDF ni crea archivos junto a ellos: sin anotaciones, comentarios, guardar, guardar como, ni relleno de formularios.
 - R-25 Un PDF con contraseña no se abre: aviso y nada más.
 
+### Carpeta raíz en macOS
+
+- R-26 En macOS, la primera vez que se abre, la app pide la carpeta raíz con el selector de carpetas del sistema.
+- R-27 La app recuerda esa carpeta para los próximos arranques. Se guarda en la Mac del usuario, nunca en la carpeta raíz.
+- R-28 Un botón permite cambiar a otra carpeta raíz en cualquier momento.
+- R-29 Si la carpeta recordada no está disponible (servidor desconectado, carpeta movida), la app lo avisa y vuelve a pedir una.
+
 ## No-objetivos
 
 - Búsqueda dentro del contenido de los PDFs desde la barra de archivos (solo nombre).
 - Asociación con la extensión `.pdf` del sistema o apertura desde línea de comandos.
 - Vigilancia automática de cambios en la carpeta.
-- Recordar estado (pestañas, capas, zoom) entre sesiones.
+- Recordar estado (pestañas, capas, zoom) entre sesiones. Única excepción: la carpeta raíz en macOS (R-27).
 - Abrir URLs web o archivos fuera de la carpeta raíz.
 - Varios idiomas de interfaz.
 - Sincronización o actualización entre las distintas copias de la app.

@@ -1,21 +1,44 @@
-const { app, BrowserWindow, Menu, ipcMain, net, protocol, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, session } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-// D-04: carpeta raíz = donde está el .exe (Windows portable) o el .app (macOS).
-function rootDir() {
+// D-04: Windows, raíz = donde está el .exe. D-12: macOS, raíz elegida por el usuario y recordada.
+const PICK_ROOT = process.platform === 'darwin';
+const CONFIG = path.join(app.getPath('userData'), 'config.json');
+
+function exeDir() {
   if (!app.isPackaged) return process.cwd();
-  if (process.env.PORTABLE_EXECUTABLE_DIR) return process.env.PORTABLE_EXECUTABLE_DIR;
-  if (process.platform === 'darwin') return path.resolve(app.getPath('exe'), '../../../..');
-  return path.dirname(app.getPath('exe'));
+  return process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
 }
-const ROOT = rootDir();
+
+// E-46, E-49: carpeta recordada si existe; si no, la ruta que falta (para avisar).
+function savedRoot() {
+  if (!fs.existsSync(CONFIG)) return { root: null, missing: null };
+  const saved = JSON.parse(fs.readFileSync(CONFIG, 'utf8')).root;
+  return fs.existsSync(saved) ? { root: saved, missing: null } : { root: null, missing: saved };
+}
+
+const start = PICK_ROOT ? savedRoot() : { root: exeDir(), missing: null };
+let ROOT = start.root;
+
+// E-46, E-47, E-48
+async function chooseRoot(win) {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Scegli la cartella dei PDF', message: 'Scegli la cartella dei PDF', properties: ['openDirectory'],
+  });
+  if (r.canceled) return null;
+  ROOT = r.filePaths[0];
+  fs.mkdirSync(path.dirname(CONFIG), { recursive: true });
+  fs.writeFileSync(CONFIG, JSON.stringify({ root: ROOT }));
+  return ROOT;
+}
 
 const isHidden = (rel) => rel.split(/[\\/]/).some((s) => s.startsWith('.') || s.endsWith('.app'));
 
 // E-02..E-06
 function listPdfs(includeSub) {
+  if (!ROOT) return [];
   return fs.readdirSync(ROOT, { recursive: includeSub, withFileTypes: true })
     .filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.pdf'))
     .map((e) => {
@@ -44,14 +67,16 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await session.defaultSession.clearCache(); // sin esto, tras actualizar la app se servía el shell viejo cacheado
   protocol.handle('app', (req) => net.fetch(pathToFileURL(path.join(__dirname, new URL(req.url).pathname)).href));
 
   // D-05 defensa extra: nada sale a la red, nada se descarga.
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_, cb) => cb({ cancel: true }));
   session.defaultSession.on('will-download', (e) => e.preventDefault());
 
-  ipcMain.handle('info', () => ({ root: ROOT, translocated: ROOT.includes('/AppTranslocation/') }));
+  ipcMain.handle('info', () => ({ root: ROOT, pickRoot: PICK_ROOT, missing: start.missing }));
+  ipcMain.handle('chooseRoot', (e) => chooseRoot(BrowserWindow.fromWebContents(e.sender)));
   ipcMain.handle('list', (_, includeSub) => listPdfs(includeSub));
   ipcMain.handle('read', (_, file) => readPdf(file));
   ipcMain.handle('resolveLink', (_, name) => resolveLink(name));

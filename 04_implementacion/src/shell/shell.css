@@ -14,7 +14,10 @@ body { display: flex; font: 13px system-ui, sans-serif; background: var(--bg); c
 #search { margin: 10px; padding: 8px 10px; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
 #search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 #filesBar { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 8px; color: var(--muted); border-bottom: 1px solid var(--line); }
-#refresh { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 4px; cursor: pointer; font-size: 14px; }
+#refresh, #changeRoot { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 4px; cursor: pointer; font-size: 14px; }
+#changeRoot { font-size: 12px; padding: 2px 6px; }
+#rootName { padding: 10px 10px 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[hidden] { display: none !important; }
 #list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 #list li { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--line); word-break: break-all; }
 #list li:hover, #list li.sel { background: var(--sel); }

@@ -83,12 +83,23 @@ Cada regla es verificable y cita el requisito que cubre. Textos de interfaz en i
 - E-44 (R-24) La app no crea ningún archivo en la carpeta raíz ni en subcarpetas (ni configuración, ni log, ni caché). `[?]`
 - E-45 Los avisos son no bloqueantes (barra/mensaje que desaparece solo), no ventanas modales. `[?]`
 
+## Carpeta raíz en macOS (solo macOS; Windows sigue con E-01)
+
+- E-46 (R-26, R-27) Al arrancar: si hay una carpeta recordada y existe, se usa sin preguntar. Si no hay, se abre el selector de carpetas del sistema con el título "Scegli la cartella dei PDF".
+- E-47 (R-27) La carpeta elegida se guarda en la carpeta de datos de la app en la Mac (`~/Library/Application Support`), nunca en la carpeta raíz. E-44 sigue valiendo para la carpeta raíz.
+- E-48 (R-28) Botón "Cambia cartella" junto a refrescar. Al elegir otra carpeta: se cierran todas las pestañas, la lista se rearma y se conserva el texto de búsqueda. Cancelar el selector no cambia nada. `[?]` sobre cerrar pestañas
+- E-49 (R-29) Si la carpeta recordada no existe al arrancar: aviso "Cartella non disponibile: «ruta»" y se abre el selector.
+- E-50 (R-26) Si se cancela el selector sin carpeta previa: la lista muestra "Nessuna cartella selezionata" y el botón "Cambia cartella" sigue disponible.
+- E-51 (R-26) El nombre de la carpeta raíz actual se muestra arriba de la barra de búsqueda; la ruta completa en tooltip. `[?]`
+
 ## Abiertos
 
 Decisiones marcadas `[?]`. Si no decís nada, quedan como están escritas.
 
 | Regla | Decisión tomada | Alternativa |
 |---|---|---|
+| E-48 | Cambiar de carpeta cierra todas las pestañas (sus links ya no resolverían contra la carpeta nueva) | Mantenerlas abiertas |
+| E-51 | Mostrar el nombre de la carpeta actual en mac | No mostrarlo |
 | E-02 | Ignora archivos ocultos | Incluirlos |
 | E-03 | Subcarpetas a cualquier profundidad | Solo un nivel |
 | E-06 | Orden alfabético, raíz primero | Por fecha de modificación |

@@ -1,2 +1,2 @@
-Windows: `npm ci && npm run dist:win` → `dist/PortablePDF.exe`; copiarlo dentro de la carpeta de PDFs.
-macOS (sin Mac): GitHub → Actions → build → Run workflow → descargar el artefacto `macos-latest`; descomprimir `PortablePDF.app` dentro de la carpeta de PDFs. Primera vez: Ajustes del Sistema → Privacidad y seguridad → "Apri comunque"; si la lista sale vacía: `xattr -dr com.apple.quarantine PortablePDF.app`.
+Windows: `npm ci && npm run dist:win` → `dist/PortablePDF.exe`; copiarlo dentro de la carpeta de PDFs (funciona también desde el servidor).
+macOS (sin Mac): GitHub → Actions → build → Run workflow → descargar el artefacto `macos-latest`; copiar `PortablePDF-mac.zip` a la Mac, descomprimirlo **en la Mac** y dejar `PortablePDF.app` en el disco local (no en el servidor: ahí se cierra al arrancar). Al abrirla pide la carpeta de PDFs y la recuerda; "Cambia cartella" para elegir otra.
