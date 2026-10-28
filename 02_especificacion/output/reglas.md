@@ -85,10 +85,10 @@ Cada regla es verificable y cita el requisito que cubre. Textos de interfaz en i
 
 ## Carpeta raíz en macOS (solo macOS; Windows sigue con E-01)
 
-- E-46 (R-26, R-27) Al arrancar: si hay una carpeta recordada y existe, se usa sin preguntar. Si no hay, se abre el selector de carpetas del sistema con el título "Scegli la cartella dei PDF".
+- E-46 (R-26, R-27) Al arrancar: si la carpeta fija existe (en mac, `/Volumes/raccolte/Techoffice/LAVAENDOSCOPI GANDY/Disegni procedure_Lavaendoscopi/NUOVA SB SYSTEM`, con el recurso `smb://192.168.5.10/raccolte` montado), se usa. Si no, la recordada si existe. Si tampoco, se abre el selector de carpetas del sistema con el título "Scegli la cartella dei PDF".
 - E-47 (R-27) La carpeta elegida se guarda en la carpeta de datos de la app en la Mac (`~/Library/Application Support`), nunca en la carpeta raíz. E-44 sigue valiendo para la carpeta raíz.
 - E-48 (R-28) Botón "Cambia cartella" junto a refrescar. Al elegir otra carpeta: se cierran todas las pestañas, la lista se rearma y se conserva el texto de búsqueda. Cancelar el selector no cambia nada. `[?]` sobre cerrar pestañas
-- E-49 (R-29) Si la carpeta recordada no existe al arrancar: aviso "Cartella non disponibile: «ruta»" y se abre el selector.
+- E-49 (R-29) Si la carpeta fija no existe al arrancar: aviso "Cartella non disponibile: «ruta fija»" y se sigue según E-46.
 - E-50 (R-26) Si se cancela el selector sin carpeta previa: la lista muestra "Nessuna cartella selezionata" y el botón "Cambia cartella" sigue disponible.
 - E-51 (R-26) El nombre de la carpeta raíz actual se muestra arriba de la barra de búsqueda; la ruta completa en tooltip. `[?]`
 

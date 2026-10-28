@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-// D-04: Windows, raíz = donde está el .exe. D-12: macOS, raíz elegida por el usuario y recordada.
+// D-04: Windows, raíz = donde está el .exe. D-12: macOS, raíz fija del servidor; si no está montado, la elegida y recordada.
 const PICK_ROOT = process.platform === 'darwin';
+const MAC_ROOT = '/Volumes/raccolte/Techoffice/LAVAENDOSCOPI GANDY/Disegni procedure_Lavaendoscopi/NUOVA SB SYSTEM';
 const CONFIG = path.join(app.getPath('userData'), 'config.json');
 
 function exeDir() {
@@ -12,14 +13,14 @@ function exeDir() {
   return process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
 }
 
-// E-46, E-49: carpeta recordada si existe; si no, la ruta que falta (para avisar).
-function savedRoot() {
-  if (!fs.existsSync(CONFIG)) return { root: null, missing: null };
-  const saved = JSON.parse(fs.readFileSync(CONFIG, 'utf8')).root;
-  return fs.existsSync(saved) ? { root: saved, missing: null } : { root: null, missing: saved };
+// E-46, E-49: la fija si existe; si no, aviso con la fija y la recordada si existe.
+function macRoot() {
+  if (fs.existsSync(MAC_ROOT)) return { root: MAC_ROOT, missing: null };
+  const saved = fs.existsSync(CONFIG) ? JSON.parse(fs.readFileSync(CONFIG, 'utf8')).root : null;
+  return { root: saved && fs.existsSync(saved) ? saved : null, missing: MAC_ROOT };
 }
 
-const start = PICK_ROOT ? savedRoot() : { root: exeDir(), missing: null };
+const start = PICK_ROOT ? macRoot() : { root: exeDir(), missing: null };
 let ROOT = start.root;
 
 // E-46, E-47, E-48

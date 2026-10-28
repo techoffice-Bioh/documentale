@@ -92,6 +92,7 @@ Clave de pestaña = ruta real en minúsculas (Windows y macOS no distinguen may�
 |---|---|---|
 | Formato | Un `.exe` portable de archivo único | `PortablePDF.app` Intel (x64), ver D-11 |
 | Dónde se construye | En esta PC | En un servidor de compilación macOS en la nube (ej. GitHub Actions). No hay Mac disponible y construir desde Windows no es fiable |
+| Icono | `build/icon.ico` (256×256) | `build/icon.icns`, generado ampliando el `.ico` a 1024×1024 |
 | Firma | Sin firma: Windows muestra un aviso de seguridad la primera vez si el archivo llegó por descarga o correo | Ver D-09 |
 | Verificación | Completa en 05 | **Ninguna**: se entrega sin haber corrido en una Mac |
 
@@ -129,7 +130,8 @@ Riesgo aceptado: Chromium 128 sin parches. Mitigado porque la app no accede a la
 
 | Tema | Decisión |
 |---|---|
-| Selector | Diálogo nativo de carpetas de Electron (`dialog.showOpenDialog`, solo carpetas) |
+| Raíz fija | Constante `MAC_ROOT` en `main.js` (`/Volumes/raccolte/...`): es donde macOS monta `smb://192.168.5.10/raccolte`. Tiene prioridad sobre la recordada |
+| Selector | Respaldo si la fija no existe. Diálogo nativo de carpetas de Electron (`dialog.showOpenDialog`, solo carpetas) |
 | Memoria | Un `config.json` con la ruta, en la carpeta de datos de la app (`~/Library/Application Support/PortablePDF`) |
 | Proceso principal | En mac la raíz deja de ser fija: se lee de `config.json` al arrancar y cambia con "Cambia cartella". Listar, leer y resolver links usan siempre la raíz actual |
 | Shell | Botón "Cambia cartella" y nombre de la carpeta actual, visibles solo en mac |
