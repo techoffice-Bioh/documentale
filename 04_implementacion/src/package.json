@@ -1,8 +1,8 @@
 {
-  "name": "portablepdf",
-  "productName": "PortablePDF",
+  "name": "portabledocs",
+  "productName": "PortableDocs",
   "version": "1.0.0",
-  "description": "Visor PDF portable con búsqueda de archivos por nombre",
+  "description": "Visor portable de PDF, docx, xlsx, csv y md con búsqueda por nombre y descripción",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -15,9 +15,9 @@
     "electron-builder": "26.15.3"
   },
   "build": {
-    "appId": "local.portablepdf",
-    "files": ["main.js", "preload.js", "shell/**", "pdfjs/**"],
-    "win": { "artifactName": "PortablePDF.exe" },
-    "mac": { "identity": null, "artifactName": "PortablePDF-mac.zip" }
+    "appId": "local.portabledocs",
+    "files": ["main.js", "preload.js", "shell/**", "pdfjs/**", "vendor/**"],
+    "win": { "artifactName": "PortableDocs.exe" },
+    "mac": { "identity": null, "artifactName": "PortableDocs-mac.zip" }
   }
 }

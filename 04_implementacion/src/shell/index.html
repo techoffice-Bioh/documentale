@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
-  <title>PortablePDF</title>
+  <title>PortableDocs</title>
   <link rel="stylesheet" href="shell.css">
 </head>
 <body>
   <aside id="files">
-    <div id="rootName" hidden></div>
-    <input id="search" type="search" placeholder="Cerca file…" autocomplete="off" spellcheck="false">
+    <div id="rootName"></div>
+    <input id="search" type="search" placeholder="Cerca codice o descrizione…" autocomplete="off" spellcheck="false">
     <div id="filesBar">
-      <label><input id="includeSub" type="checkbox"> Includi sottocartelle</label>
+      <label><input id="showRev" type="checkbox"> Mostra revisioni superate</label>
       <span>
-        <button id="changeRoot" hidden>Cambia cartella</button>
+        <button id="changeRoot">Cambia cartella</button>
         <button id="refresh" title="Aggiorna (F5)">⟳</button>
       </span>
     </div>
@@ -24,6 +24,7 @@
     <div id="viewers"></div>
   </main>
   <div id="toasts"></div>
+  <script src="csv.js"></script>
   <script src="shell.js"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@ body { display: flex; font: 13px system-ui, sans-serif; background: var(--bg); c
 #list li { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--line); word-break: break-all; }
 #list li:hover, #list li.sel { background: var(--sel); }
 #list li .dir { display: block; color: var(--muted); font-size: 11px; }
+#list li .desc { display: block; color: var(--muted); font-size: 11px; word-break: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #list li.empty { color: var(--muted); cursor: default; background: none; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 

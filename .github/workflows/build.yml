@@ -11,10 +11,10 @@ jobs:
         include:
           - os: windows-latest
             script: dist:win
-            artifact: 04_implementacion/src/dist/PortablePDF.exe
+            artifact: 04_implementacion/src/dist/PortableDocs.exe
           - os: macos-latest
             script: dist:mac
-            artifact: 04_implementacion/src/dist/PortablePDF-mac.zip
+            artifact: 04_implementacion/src/dist/PortableDocs-mac.zip
     runs-on: ${{ matrix.os }}
     defaults:
       run:

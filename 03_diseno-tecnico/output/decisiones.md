@@ -1,154 +1,134 @@
 ---
 estado: aprobado
-fecha: 2026-10-14
+fecha: 2026-12-11
 ---
 
 # Decisiones técnicas
 
 Entradas: `../../02_especificacion/output/reglas.md` (aprobado), `../../01_requisitos/output/requisitos.md`.
-`[decidir]` = necesita respuesta del usuario antes de aprobar.
+`[decidir]` = necesita respuesta del usuario antes de aprobar. Base: PortablePDF (D-01…D-12 aprobadas); aquí se marca qué cambia.
 
-## D-01 Stack
+## D-01 Stack — sin cambios
 
-### Criterios (salen de las reglas)
+**Electron + pdf.js.** Motivos de PortablePDF siguen valiendo (mismo Chromium en ambos SO, capas, impresión con capas, links interceptables). Para docx/xlsx/csv/md, Chromium ya dibuja HTML: basta convertir cada archivo a HTML dentro de la app.
 
-1. Mismo comportamiento en Windows y macOS.
-2. Capas (OCG) visibles y conmutables (E-27, E-28) **e** impresión respetando capas (E-38).
-3. Selección de texto (E-26) y búsqueda en documento (E-22…E-25).
-4. Interceptar todo link antes de que se siga (E-30…E-36).
-5. Diálogo de impresión del sistema (E-37).
-6. Una copia por carpeta: tamaño por copia y arranque.
-7. Cuánto hay que construir a mano.
+## D-02 Visor completo de pdf.js para PDF — sin cambios
 
-### Alternativas
+Uno por pestaña PDF, configurado como en PortablePDF (E-15…E-29, E-37…E-39).
 
-| | A. Electron + pdf.js | B. Tauri + pdf.js | C. Python + Qt + PyMuPDF |
-|---|---|---|---|
-| Motor de render | Chromium integrado (igual en ambos SO) | WebView del SO: WebView2 en Win, WebKit en mac (distintos) | MuPDF |
-| Capas + panel | Ya está en el visor de pdf.js | Ya está en el visor de pdf.js | API sí; panel hecho a mano |
-| Imprimir con capas | pdf.js imprime con las capas actuales | Igual, **pero** `window.print` en WebKit/mac no es fiable | Rasterizar cada página a mano y mandarla a la impresora |
-| Selección + buscar texto | Ya está en el visor | Ya está en el visor | Hechas a mano (capa de selección sobre la imagen) |
-| Italiano | El visor ya trae traducción `it` | Igual | Todo a mano |
-| Tamaño por copia (estimado) | Win ~80–90 MB; mac universal ~450–500 MB | ~10–15 MB | ~80–120 MB |
-| Arranque | 2–4 s (ejecutable de archivo único se descomprime en temp) | <1 s | 2–4 s (igual) |
-| Licencia | Apache 2.0 / MIT | Apache 2.0 / MIT | PyMuPDF AGPL: sin problema en uso interno; para distribuirlo afuera hay que liberar el código o comprar licencia |
-| Trabajo propio | Shell (barra, lista, pestañas, avisos) + configurar el visor | Igual + resolver la impresión en mac | Todo el visor |
-
-### Decisión
-
-**A. Electron + pdf.js.** Es la única opción que cumple los criterios 1–5 sin construir el visor a mano y sin depender del navegador interno de cada SO. Lo que se paga: ~80–90 MB por copia en Windows, ~450–500 MB en mac, y 2–4 s de arranque. Tamaño aceptado por el usuario (cifras estimadas, se miden en 04).
-
-## D-02 Usar el visor completo de pdf.js, no armar uno propio
-
-pdf.js trae dos niveles: componentes sueltos o el visor completo de Firefox (`viewer.html`). Se usa **el visor completo, uno por pestaña**, cada uno en su propio marco dentro de la ventana:
-
-- Ya trae: zoom, ajustar a ancho/página, página N de M, rotar, mano/selección, buscar, panel de capas, imprimir, traducción italiana.
-- Se apaga por configuración: abrir archivo, descargar, guardar, editores de anotación, modo presentación, scripts del PDF, arrastrar y soltar archivos (E-43).
-- Se activa: respetar permisos del documento (E-39), formularios visibles pero no editables (E-43).
-- Se ocultan con CSS los botones que no se usan.
-- Versión de pdf.js fija; no se actualiza sin pasar de nuevo por 05.
-
-Contrapartida: la apariencia de la barra de herramientas es la de Firefox, retocada con CSS, no un diseño propio.
-
-## D-03 Partes
+## D-03 Partes — cambia
 
 | Parte | Responsabilidad | Reglas |
 |---|---|---|
-| **Proceso principal** (acceso a disco) | Detectar la carpeta raíz; listar PDFs; leer bytes de un PDF; resolver links a archivo; bloquear toda navegación y ventana nueva; no escribir nada | E-02…E-06, E-31…E-35, E-44 |
-| **Puente** | Única puerta entre interfaz y disco: `listar(incluirSub)`, `leer(ruta)`, `resolverLink(nombre)`. La interfaz no toca el disco directamente | — |
-| **Shell** (interfaz propia) | Barra de búsqueda, toggle, refrescar, lista con resaltado, pestañas, avisos | E-01, E-07…E-14, E-42, E-45 |
-| **Visor** (pdf.js por pestaña) | Todo lo de dentro del documento; avisa al shell de cada clic en link | E-15…E-30, E-36…E-41 |
+| **Proceso principal** (disco) | Carpeta raíz elegida y recordada; listar archivos soportados recursivo; leer bytes; detectar Office con contraseña; resolver links relativos; bloquear red, descargas y navegación; escribir solo `config.json` | E-02…E-05, E-31…E-35, E-40, E-44, E-46…E-50 |
+| **Puente** | `info()`, `chooseRoot()`, `list(incluirRev)`, `read(ruta)`, `resolveLink(desdeArchivo, destino)` | — |
+| **Shell** | Barra de búsqueda (palabras + descripciones), toggle revisiones, refrescar, lista con 2.ª línea, pestañas, avisos, imprimir | E-01, E-06…E-14, E-42, E-45, E-51, E-64…E-66 |
+| **Visor PDF** (pdf.js por pestaña) | Como en PortablePDF | E-15…E-30, E-36…E-39 |
+| **Visor documento** (nuevo, `doc.html` por pestaña) | Recibe bytes + tipo y dibuja docx/xlsx/csv/md como HTML; zoom; barra de búsqueda propia; avisa al shell de cada clic en link | E-52…E-63 |
 
-El visor nunca recibe la ruta del archivo, solo sus bytes: así no puede abrir nada por su cuenta.
+Ningún visor recibe rutas para abrir por su cuenta: solo bytes. La ruta del archivo de origen la guarda el shell, para resolver links relativos.
 
-## D-04 Carpeta raíz
+## D-13 Conversión a HTML por tipo — nuevo
 
-- Windows: el ejecutable es un archivo único `.exe`. Raíz = carpeta donde está ese `.exe` (no la carpeta temporal donde se descomprime).
-- macOS: la app es un `PortablePDF.app` instalado en el disco local; la raíz la elige el usuario (D-12). Ejecutarla desde el servidor falla (verificado: crash al arrancar; el servidor no conserva los enlaces simbólicos internos del `.app`).
-- Al listar con subcarpetas se excluye cualquier `.app`.
+Criterios: sin dependencias externas instaladas (todo va dentro de la app), funciona en Chromium 128 (D-11), licencia libre, poco código propio.
 
-## D-05 Links
+| Tipo | Alternativas | Decisión | Por qué |
+|---|---|---|---|
+| docx | **mammoth.js** 1.13.1 (BSD-2) · docx-preview (MIT, imita maquetación) · LibreOffice externo | **mammoth** | Hace exactamente E-52: texto, títulos, listas, tablas, imágenes, links; ignora encabezados/pies y saltos de página. Tiene un gancho por imagen: las EMF/WMF se cambian por el recuadro de E-53. docx-preview imita páginas (no pedido); LibreOffice es instalación externa |
+| xlsx | **SheetJS CE** 0.20.3 (Apache-2.0) · ExcelJS 4.4.0 (MIT) | **SheetJS** | Lee valores guardados sin recalcular, celdas combinadas, hipervínculos, hojas ocultas, fechas; detecta archivos con contraseña. La tabla HTML se arma a mano (~40 líneas) para controlar links y E-62. Se toma de `cdn.sheetjs.com`: el paquete `xlsx` de npm está congelado en 0.18.5, con fallos de seguridad conocidos |
+| csv | Parser propio · SheetJS · PapaParse | **Parser propio** (~25 líneas) | E-55 es chico (coma o `;`, comillas estándar, UTF-8). El mismo parser lee `ITEMS.csv` para las descripciones |
+| md | **marked** 18.4.1 (MIT) · markdown-it | **marked** | Tablas incluidas, sin dependencias. El HTML crudo del md se escapa a texto (E-56) |
 
-pdf.js entrega el destino de cada clic; el shell lo clasifica:
+Las tres librerías se copian a `src/vendor/` con versión fija, igual que pdf.js. No se actualizan sin pasar por 05.
 
-1. Destino en el mismo documento → pdf.js navega (E-30).
-2. Destino a otro archivo (acción GoToR o Launch con archivo): se toma solo el nombre, se pide al proceso principal que lo busque en la raíz sin distinguir mayúsculas → abre (E-33) o "File non trovato" (E-34).
-3. Todo lo demás (URL, mailto, Launch de programa, JavaScript) → "Link bloccato" (E-35).
+## D-14 Visor documento — nuevo
 
-Defensa extra: el proceso principal rechaza cualquier navegación o ventana nueva, aunque un link se escapara de la clasificación.
+- Una página `shell/doc.html` por pestaña no PDF, en su propio marco, igual que pdf.js.
+- **Zoom** (E-57): propiedad CSS `zoom` sobre el documento, 50–300 %, botones +/− y Ctrl/Cmd + rueda / +/−.
+- **Buscar** (E-22…E-24, E-58): barra propia; marca coincidencias con la API de resaltado de CSS de Chromium (todas en un color, la actual en otro), sin tocar el HTML. En xlsx busca solo en la hoja visible porque solo esa está dibujada.
+- **Copiar** (E-26, E-59): selección normal de Chromium; al copiar celdas de una tabla, Chromium ya separa con tabulaciones.
+- **Selector de hojas** (E-54): fila de botones debajo de la tabla.
+- **Links** (E-61): todo clic en `<a>` se intercepta y se pasa al shell; los `#Hoja!A1` de xlsx cambian de hoja; los marcadores internos de docx no hacen nada.
 
-## D-06 Mismo archivo, una pestaña
+## D-04 Carpeta raíz — cambia (reemplazada por D-12)
 
-Clave de pestaña = ruta real en minúsculas (Windows y macOS no distinguen mayúsculas por defecto). Abrir un archivo con clave ya abierta activa esa pestaña (E-14).
+La raíz ya no es la carpeta del `.exe` en Windows: en ambos SO la elige el usuario (D-12). Se sigue excluyendo cualquier `.app` al listar.
 
-## D-07 Impresión
+## D-05 Links — cambia
 
-- La impresión dentro de Electron abre el diálogo nativo del SO (E-37).
-- pdf.js imprime renderizando cada página a imagen con las capas actuales (E-38). Resolución de impresión: 300 ppp.
+1. Destino dentro del mismo documento → lo maneja el visor (página de PDF, hoja de xlsx) (E-30, E-61).
+2. Destino con esquema (`http:`, `mailto:`, …) o ruta absoluta (`C:\`, `\\`, `/`, `file:`) → "Link bloccato" (E-31, E-35).
+3. Destino relativo → el proceso principal lo resuelve desde la carpeta del archivo de origen, decodifica `%20`, quita `#…`, y comprueba: queda dentro de la raíz, extensión soportada, existe (el sistema de archivos ya no distingue mayúsculas en Windows ni en el servidor SMB). Abre (E-33) o "File non trovato" (E-34).
 
-## D-08 Empaquetado
+Defensa extra sin cambios: el proceso principal rechaza toda navegación o ventana nueva y todo acceso a la red.
+
+## D-06 Mismo archivo, una pestaña — sin cambios
+
+Clave = ruta real en minúsculas (E-14).
+
+## D-07 Impresión — cambia
+
+Solo pestañas PDF (E-37, R-38): en pestañas no PDF el botón se deshabilita y Ctrl/Cmd+P se ignora. El resto igual (diálogo nativo, 300 ppp, capas actuales).
+
+## D-08 Empaquetado — cambia nombres
 
 | | Windows | macOS |
 |---|---|---|
-| Formato | Un `.exe` portable de archivo único | `PortablePDF.app` Intel (x64), ver D-11 |
-| Dónde se construye | En esta PC | En un servidor de compilación macOS en la nube (ej. GitHub Actions). No hay Mac disponible y construir desde Windows no es fiable |
-| Icono | `build/icon.ico` (256×256) | `build/icon.icns`, generado ampliando el `.ico` a 1024×1024 |
-| Firma | Sin firma: Windows muestra un aviso de seguridad la primera vez si el archivo llegó por descarga o correo | Ver D-09 |
-| Verificación | Completa en 05 | **Ninguna**: se entrega sin haber corrido en una Mac |
+| Formato | `PortableDocs.exe` portable, archivo único | `PortableDocs.app` Intel x64 (zip `PortableDocs-mac.zip`) |
+| Dónde se construye | En esta PC | GitHub Actions, en un repo nuevo y privado de PortableDocs (≈20 construcciones gratis al mes) |
+| Icono | `build/icon.ico`, el mismo de PortablePDF | `build/icon.icns`, el mismo |
+| Firma / verificación | Sin firma; verificación completa en 05 | Sin firma (D-09); sin verificación |
 
-Construcción mac: GitHub Actions con la cuenta Free del usuario. En un repo privado, los minutos de macOS cuentan x10 sobre los 2000 min/mes gratuitos (~200 min reales); a ~10 min por construcción alcanza para ~20 construcciones al mes. En un repo público es ilimitado.
+`productName` PortableDocs, `appId` `local.portabledocs`: la carpeta de datos pasa a ser `%APPDATA%\PortableDocs` / `~/Library/Application Support/PortableDocs`, separada de PortablePDF.
 
-## D-09 Riesgo macOS: Gatekeeper y "translocación"
+## D-09 Gatekeeper y translocación (macOS) — sin cambios
 
-Si el `.app` llegó por descarga, correo o zip descargado, macOS lo marca en cuarentena. Una app marcada y **sin firmar** (a) se bloquea al abrir y (b) se ejecuta desde una ubicación temporal aleatoria. Con (b) la app **no ve la carpeta raíz** y la lista sale vacía. Afecta a cualquier stack.
+Sin firmar; instrucciones para quitar la cuarentena. La translocación ya no afecta a la raíz (la elige el usuario).
 
-Salidas:
-- **Firmar y notarizar** con cuenta Apple Developer (99 USD/año). Resuelve todo.
-- **Sin firma**: distribuir la carpeta por red o USB (no se marca en cuarentena), o quitar la marca una vez con `xattr -dr com.apple.quarantine PortablePDF.app`. Si aun así la app detecta que corre desde una ubicación temporal, muestra un aviso explicando esto en vez de una lista vacía.
+## D-10 Fuera de la carpeta raíz — sin cambios
 
-Decisión: **sin firmar**. Se entrega con instrucciones para abrir la app la primera vez y para quitar la cuarentena.
+Caché de Electron y `config.json` en la carpeta de datos del usuario; nada en la raíz (E-44, E-47).
 
-## D-10 Fuera de la carpeta raíz
+## D-11 macOS 10.15 Catalina — sin cambios, una condición nueva
 
-Electron guarda su caché interna en la carpeta de usuario del SO (`%APPDATA%` / `~/Library/Application Support`), nunca en la raíz: E-44 se cumple. Se reduce a lo mínimo (sin historial, sin preferencias de pdf.js).
+Electron 44.7.2 en Windows, 32.3.3 en mac; pdf.js legacy 6.4.299 en ambos. Las librerías de D-13 deben funcionar en Chromium 128: se prueban con Electron 32 en Windows (ver riesgos).
 
-## D-11 macOS 10.15 Catalina
-
-Electron 44 exige macOS 12+. La última versión de Electron que funciona en Catalina es la **32.3.3** (Chromium 128, sin parches de seguridad desde 2025).
+## D-12 Carpeta raíz elegida y recordada — cambia: ahora en ambos SO
 
 | Tema | Decisión |
 |---|---|
-| Electron | Windows sigue con 44.7.2. El build de mac empaqueta 32.3.3 (`electronVersion` en el script `dist:mac`). Un único `package.json` |
-| pdf.js | Se reemplaza el visor por la variante **legacy** de la misma versión (6.4.299), hecha para navegadores más viejos. Se usa en los dos SO: una sola copia del visor |
-| Arquitectura mac | Solo Intel (x64). Corre también en Mac con chip Apple vía Rosetta, sin necesitar firma |
-| Peso mac | Se espera ~200–250 MB (solo x64, antes ~450–500 universal). Se mide en el build |
-| Código propio | Sin cambios esperados: todo lo que usa existe en Electron 32 |
+| Raíz fija | Se elimina `MAC_ROOT`: no hay carpeta fija en ningún SO (R-26) |
+| Selector | `dialog.showOpenDialog`, solo carpetas, título "Scegli la cartella" (E-46) |
+| Memoria | `config.json` con la ruta, en la carpeta de datos de la app (E-47) |
+| No disponible | Si la recordada no existe al arrancar: aviso "Cartella non disponibile: «ruta»" + selector (E-49) |
+| Shell | Botón "Cambia cartella" y nombre de la carpeta actual, visibles en ambos SO (E-48, E-51) |
 
-Riesgo aceptado: Chromium 128 sin parches. Mitigado porque la app no accede a la red (D-05) y solo abre PDFs de la carpeta raíz.
+## D-15 Búsqueda por nombre y descripción — nuevo
 
-## D-12 Selección de carpeta raíz en macOS
+- Al armar la lista, el shell lee `ITEMS.csv` de la raíz con el parser de D-13 (si falta, sin descripciones, E-65) y asigna a cada archivo sus códigos según E-64 (búsqueda del código en el nombre con control de bordes; ~430 códigos × ~1300 archivos, instantáneo).
+- Para cada archivo guarda un texto de búsqueda = nombre + descripciones, en minúsculas y sin acentos (E-07).
+- Por tecla: partir en palabras, contar cuántas aparecen, filtrar ≥ 1, ordenar por cantidad y luego alfabético (E-06); revisiones superadas al final.
+- Todo en el shell, sin índice ni base de datos: es poco volumen.
 
-| Tema | Decisión |
-|---|---|
-| Raíz fija | Constante `MAC_ROOT` en `main.js` (`/Volumes/raccolte/...`): es donde macOS monta `smb://192.168.5.10/raccolte`. Tiene prioridad sobre la recordada |
-| Selector | Respaldo si la fija no existe. Diálogo nativo de carpetas de Electron (`dialog.showOpenDialog`, solo carpetas) |
-| Memoria | Un `config.json` con la ruta, en la carpeta de datos de la app (`~/Library/Application Support/PortablePDF`) |
-| Proceso principal | En mac la raíz deja de ser fija: se lee de `config.json` al arrancar y cambia con "Cambia cartella". Listar, leer y resolver links usan siempre la raíz actual |
-| Shell | Botón "Cambia cartella" y nombre de la carpeta actual, visibles solo en mac |
-| Windows | Sin cambios |
-| D-09 | La detección de translocación deja de aplicar: la raíz ya no depende de dónde está el `.app` |
+## D-16 Office con contraseña — nuevo
+
+Un docx/xlsx con contraseña no es un zip sino un contenedor OLE (empieza con los bytes `D0 CF 11 E0`). El proceso principal lo detecta al leer y el shell muestra "File protetto da password: non supportato" sin abrir pestaña (E-40). PDF con contraseña: como en PortablePDF.
+
+## Tamaño del cambio
+
+Estimado de código propio nuevo o cambiado: proceso principal ~+30, shell ~+90, visor documento ~200, parser csv ~25. **~350 líneas** (más de 100: se avisa de nuevo antes de escribirlo en 04).
 
 ## Riesgos a verificar en 05
 
 | Riesgo | Cómo se verifica |
 |---|---|
-| Planos grandes (A0/A1) a 300 ppp superan el límite de imagen del navegador → impresión borrosa o en blanco | Imprimir a PDF un A0 con capas y revisar |
-| La rotación de la vista podría filtrarse a la impresión (E-20) | Rotar, imprimir a PDF, comparar |
-| Links GoToR/Launch generados por SolidWorks u otros con rutas absolutas o raras | Carpeta de prueba con links reales del usuario |
-| Arranque lento del `.exe` de archivo único | Medir tiempo desde doble clic hasta barra con foco |
-| Translocación en mac (D-09) | No verificable sin Mac: queda como riesgo aceptado |
-| Versión mac en general | No verificable sin Mac: errores solo aparecerán cuando un usuario de mac la use |
-| pdf.js legacy en Windows (D-11) | Repetir en Windows las pruebas automáticas de 04 con el visor legacy |
+| Heredados de PortablePDF (A0 a 300 ppp, rotación en impresión, links raros de SolidWorks, arranque del `.exe`, pdf.js legacy, mac sin verificar) | Como en PortablePDF |
+| mammoth/SheetJS/marked en Chromium 128 (mac) | Correr las pruebas de 04 también con Electron 32.3.3 en Windows |
+| Los 99 DC: alguno no abre o pierde contenido importante además de las EMF | Abrir todos los DC de la carpeta real; revisar a ojo una muestra contra Word |
+| Vistas xlsx: links `../RELEASED/…` no resuelven, celdas combinadas o fechas mal | Abrir las 10 vistas de `VIEWS/`, seguir links de where-used y de una AD |
+| Lista lenta por red con el toggle encendido (~1300 archivos + `ITEMS.csv`) | Medir refresco sobre la carpeta real del servidor |
+| Búsqueda por descripción da resultados inesperados (códigos cortos dentro de otros) | Repetir con la app las consultas de la simulación: `pompa centrale` 21, `blocchetto` 19 |
+| URL de SheetJS 0.20.3 en el CDN | Descargar y fijar la versión al copiar a `vendor/` |
 
 ## Abiertos
 

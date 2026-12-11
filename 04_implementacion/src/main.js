@@ -3,30 +3,19 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-// D-04: Windows, raíz = donde está el .exe. D-12: macOS, raíz fija del servidor; si no está montado, la elegida y recordada.
-const PICK_ROOT = process.platform === 'darwin';
-const MAC_ROOT = '/Volumes/raccolte/Techoffice/LAVAENDOSCOPI GANDY/Disegni procedure_Lavaendoscopi/NUOVA SB SYSTEM';
+// D-12: raíz elegida y recordada, en Windows y macOS.
 const CONFIG = path.join(app.getPath('userData'), 'config.json');
+const SUPPORTED = /\.(pdf|docx|xlsx|csv|md)$/i;
 
-function exeDir() {
-  if (!app.isPackaged) return process.cwd();
-  return process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
-}
-
-// E-46, E-49: la fija si existe; si no, aviso con la fija y la recordada si existe.
-function macRoot() {
-  if (fs.existsSync(MAC_ROOT)) return { root: MAC_ROOT, missing: null };
-  const saved = fs.existsSync(CONFIG) ? JSON.parse(fs.readFileSync(CONFIG, 'utf8')).root : null;
-  return { root: saved && fs.existsSync(saved) ? saved : null, missing: MAC_ROOT };
-}
-
-const start = PICK_ROOT ? macRoot() : { root: exeDir(), missing: null };
-let ROOT = start.root;
+// E-46, E-49: la recordada si existe; si no existe, se avisa con su ruta.
+const saved = fs.existsSync(CONFIG) ? JSON.parse(fs.readFileSync(CONFIG, 'utf8')).root : null;
+let ROOT = saved && fs.existsSync(saved) ? saved : null;
+const missing = saved && !ROOT ? saved : null;
 
 // E-46, E-47, E-48
 async function chooseRoot(win) {
   const r = await dialog.showOpenDialog(win, {
-    title: 'Scegli la cartella dei PDF', message: 'Scegli la cartella dei PDF', properties: ['openDirectory'],
+    title: 'Scegli la cartella', message: 'Scegli la cartella', properties: ['openDirectory'],
   });
   if (r.canceled) return null;
   ROOT = r.filePaths[0];
@@ -37,31 +26,31 @@ async function chooseRoot(win) {
 
 const isHidden = (rel) => rel.split(/[\\/]/).some((s) => s.startsWith('.') || s.endsWith('.app'));
 
-// E-02..E-06
-function listPdfs(includeSub) {
+// E-02..E-05: recursivo; rev = está dentro de una carpeta REV (E-03). El orden lo pone el shell (E-06).
+function listFiles(includeRev) {
   if (!ROOT) return [];
-  return fs.readdirSync(ROOT, { recursive: includeSub, withFileTypes: true })
-    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.pdf'))
+  return fs.readdirSync(ROOT, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && SUPPORTED.test(e.name) && !e.name.startsWith('~$'))
     .map((e) => {
-      const dir = path.relative(ROOT, e.parentPath);
-      return { name: e.name, dir: dir.split(path.sep).join('/'), path: path.join(e.parentPath, e.name) };
+      const dir = path.relative(ROOT, e.parentPath).split(path.sep).join('/');
+      return { name: e.name, dir, path: path.join(e.parentPath, e.name), rev: dir.split('/').some((s) => s.toLowerCase() === 'rev') };
     })
-    .filter((f) => !isHidden(path.join(f.dir, f.name)))
-    .sort((a, b) => (a.dir === '') !== (b.dir === '') ? (a.dir === '' ? -1 : 1)
-      : a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.dir.localeCompare(b.dir));
+    .filter((f) => !isHidden(path.join(f.dir, f.name)) && (includeRev || !f.rev));
 }
 
-// E-31..E-34: solo por nombre, solo en la raíz, sin distinguir mayúsculas.
-function resolveLink(name) {
-  const lower = name.toLowerCase();
-  const hit = fs.readdirSync(ROOT, { withFileTypes: true }).find((e) => e.isFile() && e.name.toLowerCase() === lower);
-  return hit ? path.join(ROOT, hit.name) : null;
+// E-31..E-35: ruta relativa a la carpeta del archivo de origen; debe quedar dentro de la raíz.
+function resolveLink(from, target) {
+  const file = path.resolve(path.dirname(from), decodeURIComponent(target.split('#')[0]));
+  const rel = path.relative(ROOT, file);
+  if (rel.startsWith('..') || path.isAbsolute(rel) || !SUPPORTED.test(file)) return { blocked: true };
+  return fs.existsSync(file) ? { path: file } : { missing: path.basename(file) };
 }
 
-// E-14: misma clave = mismo archivo (Windows y macOS no distinguen mayúsculas por defecto).
-function readPdf(file) {
+// E-14: misma clave = mismo archivo. E-40, D-16: docx/xlsx con contraseña = contenedor OLE.
+function readFile(file) {
   if (!fs.existsSync(file)) return null;
-  return { key: fs.realpathSync(file).toLowerCase(), data: fs.readFileSync(file) };
+  const data = fs.readFileSync(file);
+  return { key: fs.realpathSync(file).toLowerCase(), data, locked: data.length > 3 && data.readUInt32BE(0) === 0xd0cf11e0 };
 }
 
 protocol.registerSchemesAsPrivileged([
@@ -76,17 +65,17 @@ app.whenReady().then(async () => {
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_, cb) => cb({ cancel: true }));
   session.defaultSession.on('will-download', (e) => e.preventDefault());
 
-  ipcMain.handle('info', () => ({ root: ROOT, pickRoot: PICK_ROOT, missing: start.missing }));
+  ipcMain.handle('info', () => ({ root: ROOT, missing }));
   ipcMain.handle('chooseRoot', (e) => chooseRoot(BrowserWindow.fromWebContents(e.sender)));
-  ipcMain.handle('list', (_, includeSub) => listPdfs(includeSub));
-  ipcMain.handle('read', (_, file) => readPdf(file));
-  ipcMain.handle('resolveLink', (_, name) => resolveLink(name));
+  ipcMain.handle('list', (_, includeRev) => listFiles(includeRev));
+  ipcMain.handle('read', (_, file) => readFile(file));
+  ipcMain.handle('resolveLink', (_, from, target) => resolveLink(from, target));
 
   // Sin menú en Windows (Ctrl+W, F5, Ctrl+R son de la app); en mac hace falta para copiar.
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
 
   const win = new BrowserWindow({
-    width: 1400, height: 900, title: 'PortablePDF',
+    width: 1400, height: 900, title: 'PortableDocs',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+  <link rel="stylesheet" href="doc.css">
+  <script src="../vendor/mammoth/mammoth.browser.min.js"></script>
+  <script src="../vendor/sheetjs/xlsx.full.min.js"></script>
+  <script src="../vendor/marked/marked.umd.js"></script>
+  <script src="csv.js"></script>
+</head>
+<body>
+  <div id="bar">
+    <button id="zoomOut" title="Riduci">−</button><span id="zoomValue">100 %</span><button id="zoomIn" title="Ingrandisci">+</button>
+    <span id="find" hidden>
+      <input id="findText" placeholder="Cerca nel documento" spellcheck="false">
+      <button id="findPrev" title="Precedente">▲</button><button id="findNext" title="Successivo">▼</button>
+      <span id="findCount"></span>
+    </span>
+  </div>
+  <div id="page"><div id="content"></div></div>
+  <div id="sheets" hidden></div>
+  <script src="doc.js"></script>
+</body>
+</html>

@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('disk', {
   info: () => ipcRenderer.invoke('info'),
   chooseRoot: () => ipcRenderer.invoke('chooseRoot'),
-  list: (includeSub) => ipcRenderer.invoke('list', includeSub),
+  list: (includeRev) => ipcRenderer.invoke('list', includeRev),
   read: (file) => ipcRenderer.invoke('read', file),
-  resolveLink: (name) => ipcRenderer.invoke('resolveLink', name),
+  resolveLink: (from, target) => ipcRenderer.invoke('resolveLink', from, target),
 });

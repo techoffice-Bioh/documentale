@@ -1,6 +1,6 @@
-# PortablePDF — entrada
+# PortableDocs — entrada
 
-Visor de PDF portable (Win + macOS) con barra de búsqueda de archivos de la carpeta donde vive la app.
+Visor portable (Win + macOS) de PDF, docx, xlsx, csv y md, con barra de búsqueda de archivos de una carpeta raíz elegida por el usuario.
 Workspace ICM, forma Pipeline. Este archivo solo rutea; no contiene requisitos ni decisiones.
 
 ## Dónde está cada cosa
