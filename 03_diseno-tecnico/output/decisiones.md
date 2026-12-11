@@ -75,7 +75,7 @@ Solo pestañas PDF (E-37, R-38): en pestañas no PDF el botón se deshabilita y 
 | | Windows | macOS |
 |---|---|---|
 | Formato | `PortableDocs.exe` portable, archivo único | `PortableDocs.app` Intel x64 (zip `PortableDocs-mac.zip`) |
-| Dónde se construye | En esta PC | GitHub Actions, en un repo nuevo y privado de PortableDocs (≈20 construcciones gratis al mes) |
+| Dónde se construye | En esta PC | GitHub Actions, en el repo público `techoffice-Bioh/documentale` (construcciones ilimitadas; el código queda visible: decisión del usuario) |
 | Icono | `build/icon.ico`, el mismo de PortablePDF | `build/icon.icns`, el mismo |
 | Firma / verificación | Sin firma; verificación completa en 05 | Sin firma (D-09); sin verificación |
 
